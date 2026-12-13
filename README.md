@@ -1,3 +1,5 @@
+[![Babushka Menu, download the latest release](assets/banner.png)](../../releases/latest)
+
 # Babushka Menu
 
 A single-player trainer for **Red Life** (Black Sea Studios), made as a [MelonLoader](https://github.com/LavaGang/MelonLoader) mod.
