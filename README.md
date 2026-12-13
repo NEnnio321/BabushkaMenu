@@ -11,12 +11,17 @@ Press **F1** in game for a clickable liquid-glass menu.
 > Unofficial fan project, **not affiliated with or endorsed by Black Sea Studios**. Use at your own risk and back up your save
 > (`%USERPROFILE%\AppData\LocalLow\Black Sea Studios\Red Life`).
 
+## Screenshots
+
+<p align="center"><img src="assets/screenshots/player-tab.png" width="620" alt="Babushka Menu, Player tab"></p>
+
 ## Features
 
 | Tab | What's in it |
 |---|---|
 | Player | Freeze needs, walk speed, super jump, fly, noclip, freecam, low gravity, FOV |
 | Money | Balance, quick add (+1K … +1M), custom amount, never run out |
+| Items | Spawn anything the village shop or factory sells (search, ×1/×5/×10) |
 | Vehicle | Infinite fuel, no wear, parts never break, auto repair, engine power, nitro, super grip, speedometer, flip, bring nearest car |
 | World | Set / freeze / speed up time, time presets, slow motion, weather, moon gravity |
 | Teleport | Saved spots (rename, copy, delete), fixed places, last car, teleport to where you look |

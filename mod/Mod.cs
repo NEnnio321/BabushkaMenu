@@ -12,7 +12,7 @@ using Il2CppNWH.VehiclePhysics2.Damage;
 using Il2CppNWH.VehiclePhysics2.Powertrain;
 using Il2CppRedLife.Online;
 
-[assembly: MelonInfo(typeof(BabushkaMenu.Mod), "Babushka Menu", "2.5.0", "Ennio")]
+[assembly: MelonInfo(typeof(BabushkaMenu.Mod), "Babushka Menu", "2.6.0", "Ennio")]
 [assembly: MelonGame("Black Sea Studios", "Red Life")]
 
 namespace BabushkaMenu
@@ -32,7 +32,7 @@ namespace BabushkaMenu
         bool menuOpen; float openT;
         Rect win = new Rect(80, 40, 680, 600);
         bool dragging; Vector2 dragOff;
-        int tab; static readonly string[] Tabs = { "Player", "Money", "Vehicle", "World", "Teleport", "People", "Police", "Debug", "Settings" };
+        int tab; static readonly string[] Tabs = { "Player", "Money", "Items", "Vehicle", "World", "Teleport", "People", "Police", "Debug", "Settings" };
         string toast = ""; float toastAt = -10f;
 
         // ---------- settings ----------
@@ -73,7 +73,7 @@ namespace BabushkaMenu
             Load();
             try { PatchGame(); } catch (Exception ex) { LoggerInstance.Warning("Hooks failed: " + ex.Message); }
             Ui.Accent = Accents[accentIdx];
-            LoggerInstance.Msg("Babushka Menu 2.5 loaded. F1 = menu. Solo only.");
+            LoggerInstance.Msg("Babushka Menu 2.6 loaded. F1 = menu. Solo only.");
         }
 
         // ================= online safety =================
@@ -768,7 +768,7 @@ namespace BabushkaMenu
             // header
             Ui.Glass(new Rect(w.x + 20, w.y + 17, 18, 18), 9f, Ui.Accent, 0.95f, 0.45f, 0.5f);
             Ui.Text(new Rect(w.x + 48, w.y + 12, 300, 22), "Babushka Menu", 17, Ui.C(1, 1, 1), TextAnchor.MiddleLeft, true);
-            Ui.Text(new Rect(w.x + 48, w.y + 32, 300, 16), "v2.5 · solo only · F1 or Esc to close", 11, Ui.C(1, 1, 1, 0.5f));
+            Ui.Text(new Rect(w.x + 48, w.y + 32, 300, 16), "v2.6 · solo only · F1 or Esc to close", 11, Ui.C(1, 1, 1, 0.5f));
             var close = new Rect(w.xMax - 50, w.y + 14, 32, 32);
             float ch = Ui.AnimValue("closeh", canUse && Ui.Hover(close) ? 1f : 0f);
             Ui.Glass(close, 16f, ch > 0.01f ? new Color(0.95f, 0.3f, 0.32f) : Color.white, 0.08f + 0.6f * ch, 0.18f, 0.25f + 0.2f * ch);
@@ -798,7 +798,7 @@ namespace BabushkaMenu
             Ui.Alpha = ease * ct;
             Ui.Interactive = canUse && !blocked;
 
-            if (blocked && tab < 7)
+            if (blocked && tab < 8)
             {
                 var banner = new Rect(content.x, content.y, content.width, 40);
                 Ui.Glass(banner, 20f, new Color(0.95f, 0.3f, 0.3f), 0.28f, 0.15f, 0.3f);
@@ -811,13 +811,14 @@ namespace BabushkaMenu
             {
                 case 0: TabPlayer(content, p); break;
                 case 1: TabMoney(content); break;
-                case 2: TabVehicle(content, p); break;
-                case 3: TabWorld(content); break;
-                case 4: TabTeleport(content, p); break;
-                case 5: TabPeople(content); break;
-                case 6: TabPolice(content); break;
-                case 7: Ui.Interactive = canUse; TabDebug(content, p); break;
-                case 8: Ui.Interactive = canUse; TabSettings(content); break;
+                case 2: TabItems(content); break;
+                case 3: TabVehicle(content, p); break;
+                case 4: TabWorld(content); break;
+                case 5: TabTeleport(content, p); break;
+                case 6: TabPeople(content); break;
+                case 7: TabPolice(content); break;
+                case 8: Ui.Interactive = canUse; TabDebug(content, p); break;
+                case 9: Ui.Interactive = canUse; TabSettings(content); break;
             }
 
             Ui.Interactive = true;
@@ -854,7 +855,7 @@ namespace BabushkaMenu
             Ui.Toggle("fov", l, "Custom FOV", ref fovOn);
             Ui.Slider("fovv", r, "Field of view", ref fov, 50f, 120f, Mathf.RoundToInt(fov) + "°");
             half = Row(c, 48); l = new Rect(half.x, half.y, half.width / 2 - 4, half.height); r = new Rect(half.x + half.width / 2 + 4, half.y, half.width / 2 - 4, half.height);
-            Ui.Toggle("fcam", l, "Freecam (PgUp)", ref freecam, "Mouse looks, WASD flies the camera");
+            Ui.Toggle("fcam", l, "Freecam (PgUp)", ref freecam, "Mouse + WASD");
             Ui.Toggle("lgrav", r, "Low gravity", ref lowGravity, "You fall slowly");
             half = Row(c, 44); l = new Rect(half.x, half.y + 6, half.width / 2 - 4, 36); r = new Rect(half.x + half.width / 2 + 4, half.y, half.width / 2 - 4, half.height);
             if (Ui.Button("tocam", l, "Move me to the camera")) PlayerToFreecam(p);

@@ -1,4 +1,4 @@
-# Babushka Menu v2.5 for Red Life
+# Babushka Menu v2.6 for Red Life
 
 A single-player trainer for Red Life. Press **F1** in game to open the menu.
 
@@ -21,8 +21,9 @@ You also need the .NET 6 runtime. The installer tells you if it's missing and li
 
 ## How to use it
 - **F1** or **Esc** opens and closes the menu. Your mouse is free while it's open and the game ignores your clicks.
-- Drag the window by its top bar. The tabs on the left are Player, Money, Vehicle, World, Teleport, People, Police, Debug and Settings.
+- Drag the window by its top bar. The tabs on the left are Player, Money, Items, Vehicle, World, Teleport, People, Police, Debug and Settings.
 - Click a switch to turn a cheat on or off. Drag a slider to change how strong it is.
+- **Items** tab: search anything the village shop or the factory sells and click **Spawn** (×1, ×5 or ×10). It appears right in front of you.
 - A small list in the top-left shows which cheats are on while the menu is closed.
 
 **Hotkeys** (menu closed):

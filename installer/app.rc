@@ -6,8 +6,8 @@ IDR_TRAINER RCDATA "BabushkaMenu.dll"
 IDR_CLICK WAVE "click.wav"
 IDR_SWOSCH WAVE "swosch.wav"
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 2,5,0,0
-PRODUCTVERSION 2,5,0,0
+FILEVERSION 2,6,0,0
+PRODUCTVERSION 2,6,0,0
 FILEOS 0x40004
 FILETYPE 1
 BEGIN
@@ -17,9 +17,9 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Ennio"
       VALUE "FileDescription", "Babushka Menu Setup"
-      VALUE "FileVersion", "2.5.0.0"
+      VALUE "FileVersion", "2.6.0.0"
       VALUE "ProductName", "Babushka Menu"
-      VALUE "ProductVersion", "2.5"
+      VALUE "ProductVersion", "2.6"
       VALUE "OriginalFilename", "BabushkaMenuSetup.exe"
     END
   END

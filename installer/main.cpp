@@ -34,7 +34,7 @@ using namespace Gdiplus;
 using std::wstring;
 
 static const wchar_t* ML_VERSION = L"v0.7.3";
-static const wchar_t* TRAINER_VERSION = L"2.5";
+static const wchar_t* TRAINER_VERSION = L"2.6";
 static const wchar_t* GAME_EXE = L"Red Life.exe";
 static const wchar_t* LEGACY_DLL = L"Mods\\RedLifeTrainer.dll";   // the mod's name before it became Babushka Menu
 
@@ -211,7 +211,7 @@ static void Refresh()
 // ============================================================ download + extract
 static bool HttpGet(const wstring& url, std::string* toMemory, const wstring& toFile, float p0, float p1, wstring& err)
 {
-    HINTERNET net = InternetOpenW(L"BabushkaMenuSetup/2.5", INTERNET_OPEN_TYPE_PRECONFIG, 0, 0, 0);
+    HINTERNET net = InternetOpenW(L"BabushkaMenuSetup/2.6", INTERNET_OPEN_TYPE_PRECONFIG, 0, 0, 0);
     if (!net) { err = L"No internet access."; return false; }
     const wchar_t* hdr = L"User-Agent: BabushkaMenuSetup\r\nAccept: */*\r\n";
     HINTERNET h = InternetOpenUrlW(net, url.c_str(), hdr, (DWORD)-1, INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_SECURE | INTERNET_FLAG_NO_UI, 0);
