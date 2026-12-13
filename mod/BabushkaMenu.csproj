@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Builds against the files MelonLoader generates in YOUR Red Life install.
+    Install MelonLoader and start the game once first. Then:
+      dotnet build -c Release
+    Different install folder?   dotnet build -c Release -p:RedLifeDir="D:\SteamLibrary\steamapps\common\Red Life"
+    Copy the result into Mods:  dotnet build -c Release -p:CopyToMods=true
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>BabushkaMenu</AssemblyName>
+    <RootNamespace>BabushkaMenu</RootNamespace>
+    <LangVersion>10</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <Version>2.5.0</Version>
+    <RedLifeDir Condition="'$(RedLifeDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Red Life</RedLifeDir>
+    <MLDir>$(RedLifeDir)\MelonLoader</MLDir>
+  </PropertyGroup>
+
+  <!-- Optional custom sounds: if SfxData.cs exists (it's git-ignored), it's used instead of the built-in synth sounds. -->
+  <PropertyGroup Condition="Exists('SfxData.cs')">
+    <DefineConstants>$(DefineConstants);CUSTOM_SOUNDS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="MelonLoader"><HintPath>$(MLDir)\net6\MelonLoader.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(MLDir)\net6\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Runtime"><HintPath>$(MLDir)\net6\Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Common"><HintPath>$(MLDir)\net6\Il2CppInterop.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2Cppmscorlib"><HintPath>$(MLDir)\Il2CppAssemblies\Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppSystem"><HintPath>$(MLDir)\Il2CppAssemblies\Il2CppSystem.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(MLDir)\Il2CppAssemblies\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppRedLife.Online"><HintPath>$(MLDir)\Il2CppAssemblies\Il2CppRedLife.Online.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.InputSystem"><HintPath>$(MLDir)\Il2CppAssemblies\Unity.InputSystem.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(MLDir)\Il2CppAssemblies\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.HierarchyCoreModule"><HintPath>$(MLDir)\Il2CppAssemblies\UnityEngine.HierarchyCoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(MLDir)\Il2CppAssemblies\UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(MLDir)\Il2CppAssemblies\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(MLDir)\Il2CppAssemblies\UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(MLDir)\Il2CppAssemblies\UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <Target Name="CheckGameFiles" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(MLDir)\Il2CppAssemblies\Assembly-CSharp.dll')"
+           Text="MelonLoader's generated game files weren't found in '$(MLDir)'. Install MelonLoader, start Red Life once, or pass -p:RedLifeDir=&quot;your Red Life folder&quot;." />
+  </Target>
+
+  <Target Name="CopyToMods" AfterTargets="Build" Condition="'$(CopyToMods)' == 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(RedLifeDir)\Mods" />
+  </Target>
+</Project>

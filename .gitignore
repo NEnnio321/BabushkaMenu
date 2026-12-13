@@ -1,0 +1,22 @@
+# build output
+bin/
+obj/
+out/
+*.res
+*.exe
+*.pdb
+
+# Never commit the game's code: MelonLoader-generated Red Life / Unity assemblies, or any game files
+refs/
+Il2CppAssemblies/
+*.dll
+
+# Optional personal sounds (see BUILDING.md)
+mod/SfxData.cs
+sounds/custom/
+
+# editors
+.vs/
+.vscode/
+.idea/
+*.user
