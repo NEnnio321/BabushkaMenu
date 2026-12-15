@@ -12,7 +12,7 @@ using Il2CppNWH.VehiclePhysics2.Damage;
 using Il2CppNWH.VehiclePhysics2.Powertrain;
 using Il2CppRedLife.Online;
 
-[assembly: MelonInfo(typeof(BabushkaMenu.Mod), "Babushka Menu", "2.6.0", "Ennio")]
+[assembly: MelonInfo(typeof(BabushkaMenu.Mod), "Babushka Menu", "2.8.0", "Ennio")]
 [assembly: MelonGame("Black Sea Studios", "Red Life")]
 
 namespace BabushkaMenu
@@ -32,7 +32,7 @@ namespace BabushkaMenu
         bool menuOpen; float openT;
         Rect win = new Rect(80, 40, 680, 600);
         bool dragging; Vector2 dragOff;
-        int tab; static readonly string[] Tabs = { "Player", "Money", "Items", "Vehicle", "World", "Teleport", "People", "Police", "Debug", "Settings" };
+        int tab; static readonly string[] Tabs = { "Player", "Money", "Items", "Vehicle", "Tuning", "World", "Teleport", "Vehicle TP", "People", "Police", "Debug", "Settings" };
         string toast = ""; float toastAt = -10f;
 
         // ---------- settings ----------
@@ -45,7 +45,7 @@ namespace BabushkaMenu
         float fov = 90f, fovOrig = -1f, gameSpeed = 0.5f; PlayerController fovPlayer; bool flyWasOn;
         string coordInput = "";
         float walkMult = 2f, jumpMult = 2f, flySpeed = 15f;
-        bool keepMoney; string moneyInput = "";
+        bool keepMoney; string moneyInput = "", moneyRemoveInput = "";
         bool infiniteFuel, carBoost, autoRepair, nitro;
         float powerMult = 2f, nitroForce = 12f; float nextRepair;
         bool freezeTime, timeSpeedOn; float timeSpeed = 1f, hourSlider = 12f; float timeScaleOriginal = -1f; bool hourDragging;
@@ -73,7 +73,7 @@ namespace BabushkaMenu
             Load();
             try { PatchGame(); } catch (Exception ex) { LoggerInstance.Warning("Hooks failed: " + ex.Message); }
             Ui.Accent = Accents[accentIdx];
-            LoggerInstance.Msg("Babushka Menu 2.6 loaded. F1 = menu. Solo only.");
+            LoggerInstance.Msg("Babushka Menu 2.8 loaded. F1 = menu. Solo only.");
         }
 
         // ================= online safety =================
@@ -127,20 +127,6 @@ namespace BabushkaMenu
 
             if (focused && !menuOpen)
             {
-                if (Pressed(VK_F2)) AddMoney(10000);
-                if (Pressed(VK_F3)) { freezeNeeds = !freezeNeeds; Say("Frozen needs " + OnOff(freezeNeeds)); }
-                if (Pressed(VK_F4)) { infiniteFuel = !infiniteFuel; Say("Infinite fuel " + OnOff(infiniteFuel)); }
-                if (Pressed(VK_F5)) { carBoost = !carBoost; Say("Engine boost " + OnOff(carBoost)); }
-                if (Pressed(VK_F6)) RepairCar(car, true);
-                if (Pressed(VK_F7)) { freezeTime = !freezeTime; Say("Freeze time " + OnOff(freezeTime)); }
-                if (Pressed(VK_F8)) AdvanceHours(1);
-                if (Pressed(VK_F9)) EveryoneLikesYou(true);
-                if (Pressed(VK_F10)) SaveSpot(player);
-                if (Pressed(VK_F11) && spots.Count > 0) GoTo(player, spots[spots.Count - 1]);
-                if (Pressed(VK_INSERT)) { noclip = !noclip; if (noclip) fly = false; Say("Noclip " + OnOff(noclip)); }
-                if (Pressed(VK_HOME)) CopyPosition(player);
-                if (Pressed(VK_END)) TeleportToLook(player);
-                if (Pressed(VK_PGUP)) { freecam = !freecam; if (!freecam) Say("Freecam OFF"); }
             }
 
             // ---- player ----
@@ -463,7 +449,7 @@ namespace BabushkaMenu
             Say("Brought " + best.gameObject.name.Replace("(Clone)", "").Trim() + " (" + Mathf.RoundToInt(bestD) + " m away)");
         }
 
-        // Fixed teleport buttons. Copy a position in the Debug tab (Home key) and add it here as  new Place("Name", x, y, z, yaw),
+        // Fixed teleport buttons. Copy a position in the Debug tab (Copy position button) and add it here as  new Place("Name", x, y, z, yaw),
         static readonly Place[] Places =
         {
             new Place("Home", 996.71f, 170.44f, -358.08f, 269f),
@@ -474,6 +460,18 @@ namespace BabushkaMenu
         struct Place { public string Name; public Vector3 Pos; public float Yaw; public Place(string n, float x, float y, float z, float yaw) { Name = n; Pos = new Vector3(x, y, z); Yaw = yaw; } }
 
         // ================= money =================
+        void RemoveMoney(double amount)
+        {
+            var gm = GameManager.Instance;
+            if (gm == null) { Say("Load into the world first"); return; }
+            double have = Math.Floor(gm.PlayerMoney);
+            if (have <= 0) { Say("You have no money"); return; }
+            double take = Math.Min(amount, have);
+            if (keepMoney) { keepMoney = false; }
+            gm.AddMoney(-take);
+            Say("-" + take.ToString("N0", CultureInfo.InvariantCulture) + " rubles");
+        }
+
         void AddMoney(double amount)
         {
             var gm = GameManager.Instance;
@@ -546,6 +544,35 @@ namespace BabushkaMenu
             if (freezeTime) c.timeScale = 0f;
             else if (timeSpeedOn) c.timeScale = timeScaleOriginal * timeSpeed;
             else { c.timeScale = timeScaleOriginal; timeScaleOriginal = -1f; }
+        }
+
+        // Kolya the mechanic: jobs count down in game minutes, so we just move the clock forward by what is left.
+        float kolyaAt = -10f; int kolyaMin;
+        int KolyaMinutesLeft()
+        {
+            if (Time.unscaledTime - kolyaAt < 1f) return kolyaMin;
+            kolyaAt = Time.unscaledTime; int total = 0;
+            try
+            {
+                foreach (var m in UnityEngine.Object.FindObjectsByType<MechanicManager>(FindObjectsSortMode.None))
+                {
+                    if (m == null || m.jobs == null) continue;
+                    int left = m.jobs.MinutesLeft; if (left > total) total = left;
+                }
+            }
+            catch { }
+            kolyaMin = total; return total;
+        }
+
+        void SkipKolya()
+        {
+            var c = ClockController.Instance;
+            if (c == null) { Say("Load into the world first"); return; }
+            kolyaAt = -10f; int left = KolyaMinutesLeft();
+            if (left <= 0) { Say("Kolya has no job running"); return; }
+            c.AdvanceTime((left + 1) * 60.0);
+            kolyaAt = -10f;
+            Say("Skipped " + left + " min. Kolya should be done");
         }
 
         void AdvanceHours(int h)
@@ -702,7 +729,7 @@ namespace BabushkaMenu
             if (noclip) active.Add("Noclip"); else if (fly) active.Add("Fly"); if (fovOn) active.Add("FOV " + Mathf.RoundToInt(fov)); if (slowMo) active.Add("Game speed " + gameSpeed.ToString("0.00") + "x"); if (keepMoney) active.Add("Money lock"); if (infiniteFuel) active.Add("Infinite fuel");
             if (carBoost) active.Add("Engine x" + powerMult.ToString("0.0")); if (autoRepair) active.Add("Auto repair"); if (nitro) active.Add("Nitro (N)");
             if (freezeTime) active.Add("Time frozen"); else if (timeSpeedOn) active.Add("Time x" + timeSpeed.ToString("0.0")); if (calmVillagers) active.Add("Calm villagers");
-            if (noWear) active.Add("No wear"); if (noBreak) active.Add("Unbreakable parts"); if (superGrip) active.Add("Super grip"); if (lowGravity) active.Add("Low gravity"); if (moonWorld) active.Add("Moon world"); if (freecam) active.Add("Freecam (PgUp)");
+            if (noWear) active.Add("No wear"); if (noBreak) active.Add("Unbreakable parts"); if (superGrip) active.Add("Super grip"); if (lowGravity) active.Add("Low gravity"); if (moonWorld) active.Add("Moon world"); if (freecam) active.Add("Freecam");
             if (noStops) active.Add("No police stops"); if (noCharges) active.Add("No charges"); if (noReports) active.Add("No reports"); if (cheapBribes) active.Add("Bribes work"); if (esp) active.Add("Villager ESP");
             if (active.Count == 0 && !blocked) return;
             float h = 30 + active.Count * 18 + (blocked ? 18 : 0);
@@ -768,7 +795,7 @@ namespace BabushkaMenu
             // header
             Ui.Glass(new Rect(w.x + 20, w.y + 17, 18, 18), 9f, Ui.Accent, 0.95f, 0.45f, 0.5f);
             Ui.Text(new Rect(w.x + 48, w.y + 12, 300, 22), "Babushka Menu", 17, Ui.C(1, 1, 1), TextAnchor.MiddleLeft, true);
-            Ui.Text(new Rect(w.x + 48, w.y + 32, 300, 16), "v2.6 · solo only · F1 or Esc to close", 11, Ui.C(1, 1, 1, 0.5f));
+            Ui.Text(new Rect(w.x + 48, w.y + 32, 300, 16), "v2.8 · solo only · F1 or Esc to close", 11, Ui.C(1, 1, 1, 0.5f));
             var close = new Rect(w.xMax - 50, w.y + 14, 32, 32);
             float ch = Ui.AnimValue("closeh", canUse && Ui.Hover(close) ? 1f : 0f);
             Ui.Glass(close, 16f, ch > 0.01f ? new Color(0.95f, 0.3f, 0.32f) : Color.white, 0.08f + 0.6f * ch, 0.18f, 0.25f + 0.2f * ch);
@@ -798,7 +825,7 @@ namespace BabushkaMenu
             Ui.Alpha = ease * ct;
             Ui.Interactive = canUse && !blocked;
 
-            if (blocked && tab < 8)
+            if (blocked && tab < 10)
             {
                 var banner = new Rect(content.x, content.y, content.width, 40);
                 Ui.Glass(banner, 20f, new Color(0.95f, 0.3f, 0.3f), 0.28f, 0.15f, 0.3f);
@@ -813,12 +840,14 @@ namespace BabushkaMenu
                 case 1: TabMoney(content); break;
                 case 2: TabItems(content); break;
                 case 3: TabVehicle(content, p); break;
-                case 4: TabWorld(content); break;
-                case 5: TabTeleport(content, p); break;
-                case 6: TabPeople(content); break;
-                case 7: TabPolice(content); break;
-                case 8: Ui.Interactive = canUse; TabDebug(content, p); break;
-                case 9: Ui.Interactive = canUse; TabSettings(content); break;
+                case 4: TabTuning(content, p); break;
+                case 5: TabWorld(content); break;
+                case 6: TabTeleport(content, p); break;
+                case 7: TabCars(content, p); break;
+                case 8: TabPeople(content); break;
+                case 9: TabPolice(content); break;
+                case 10: Ui.Interactive = canUse; TabDebug(content, p); break;
+                case 11: Ui.Interactive = canUse; TabSettings(content); break;
             }
 
             Ui.Interactive = true;
@@ -849,13 +878,13 @@ namespace BabushkaMenu
             Ui.Slider("jumpm", r, "Jump height", ref jumpMult, 1f, 6f, jumpMult.ToString("0.0") + "x");
             half = Row(c, 48); l = new Rect(half.x, half.y, half.width / 2 - 4, half.height); r = new Rect(half.x + half.width / 2 + 4, half.y, half.width / 2 - 4, half.height);
             if (Ui.Toggle("fly", l, "Fly", ref fly, "Bumps into walls") && fly) noclip = false;
-            if (Ui.Toggle("noclip", r, "Noclip (Insert)", ref noclip, "Through everything") && noclip) fly = false;
+            if (Ui.Toggle("noclip", r, "Noclip", ref noclip, "Through everything") && noclip) fly = false;
             Ui.Slider("flys", Row(c, 44), "Fly speed  ·  WASD · Space up · Ctrl down · Shift fast", ref flySpeed, 3f, 80f, flySpeed.ToString("0") + " m/s");
             half = Row(c, 44); l = new Rect(half.x, half.y, half.width / 2 - 4, half.height); r = new Rect(half.x + half.width / 2 + 4, half.y, half.width / 2 - 4, half.height);
             Ui.Toggle("fov", l, "Custom FOV", ref fovOn);
             Ui.Slider("fovv", r, "Field of view", ref fov, 50f, 120f, Mathf.RoundToInt(fov) + "°");
             half = Row(c, 48); l = new Rect(half.x, half.y, half.width / 2 - 4, half.height); r = new Rect(half.x + half.width / 2 + 4, half.y, half.width / 2 - 4, half.height);
-            Ui.Toggle("fcam", l, "Freecam (PgUp)", ref freecam, "Mouse + WASD");
+            Ui.Toggle("fcam", l, "Freecam", ref freecam, "Mouse + WASD");
             Ui.Toggle("lgrav", r, "Low gravity", ref lowGravity, "You fall slowly");
             half = Row(c, 44); l = new Rect(half.x, half.y + 6, half.width / 2 - 4, 36); r = new Rect(half.x + half.width / 2 + 4, half.y, half.width / 2 - 4, half.height);
             if (Ui.Button("tocam", l, "Move me to the camera")) PlayerToFreecam(p);
@@ -888,6 +917,20 @@ namespace BabushkaMenu
                 double v; if (double.TryParse(moneyInput, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) && v > 0) { AddMoney(v); moneyInput = ""; Ui.FocusedField = null; }
                 else Say("Type a number first");
             }
+            Ui.Section(Row(c, 16), "Remove money");
+            row = Row(c, 38);
+            double[] rem = { 1000, 10000, 100000, 1000000 };
+            string[] rl = { "-1K", "-10K", "-100K", "-1M" };
+            for (int i = 0; i < 4; i++)
+                if (Ui.Button("r" + i, new Rect(row.x + i * (bw + 8), row.y, bw, row.height), rl[i], false, true)) RemoveMoney(rem[i]);
+            row = Row(c, 38);
+            Ui.NumberField("moneyrem", new Rect(row.x, row.y, row.width - 244, row.height), ref moneyRemoveInput, "Amount to remove…");
+            if (Ui.Button("remc", new Rect(row.xMax - 236, row.y, 112, row.height), "Remove", false, true))
+            {
+                double v; if (double.TryParse(moneyRemoveInput, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) && v > 0) { RemoveMoney(v); moneyRemoveInput = ""; Ui.FocusedField = null; }
+                else Say("Type a number first");
+            }
+            if (Ui.Button("rall", new Rect(row.xMax - 116, row.y, 116, row.height), "Remove all", false, true)) RemoveMoney(double.MaxValue);
             y0 += 4;
             Ui.Toggle("keep", Row(c, 48), "Never run out", ref keepMoney, "Tops you back up to 100,000 ₽ when you spend");
         }
@@ -926,6 +969,8 @@ namespace BabushkaMenu
             if (Ui.Button("flip", new Rect(row.x + 2 * (bw + 8), row.y, bw, row.height), "Flip upright")) FlipCar(car);
             if (Ui.Button("stop", new Rect(row.x + 3 * (bw + 8), row.y, bw, row.height), "Full stop")) StopCar(car);
             if (Ui.Button("bring", Row(c, 36), "Bring nearest car to me")) BringNearestCar(p);
+            int kmin = KolyaMinutesLeft();
+            if (Ui.Button("kolya", Row(c, 36), kmin > 0 ? "Skip Kolya's wait (" + (kmin / 60 > 0 ? kmin / 60 + "h " : "") + kmin % 60 + "min left)" : "Skip Kolya's wait (no job running)", kmin > 0)) SkipKolya();
             y0 += 2;
             Ui.Section(Row(c, 16), "Condition & handling");
             half = Row(c, 48); l = new Rect(half.x, half.y, half.width / 2 - 4, half.height); r = new Rect(half.x + half.width / 2 + 4, half.y, half.width / 2 - 4, half.height);
@@ -999,7 +1044,7 @@ namespace BabushkaMenu
             if (Ui.Button("lastcar", new Rect(row.x + bw + 8, row.y, bw, row.height), "My last car")) GoToLastCar(p);
             if (Ui.Button("blink", new Rect(row.x + 2 * (bw + 8), row.y, bw, row.height), "Blink 25 m")) Blink(p);
             row = Row(c, 36);
-            if (Ui.Button("look", new Rect(row.x, row.y, bw, row.height), "Where I look (End)")) TeleportToLook(p);
+            if (Ui.Button("look", new Rect(row.x, row.y, bw, row.height), "Where I look")) TeleportToLook(p);
             if (Ui.Button("bringcar", new Rect(row.x + bw + 8, row.y, bw, row.height), "Bring nearest car")) BringNearestCar(p);
             if (Ui.Button("copyall", new Rect(row.x + 2 * (bw + 8), row.y, bw, row.height), "Copy all spots"))
             {
@@ -1025,7 +1070,7 @@ namespace BabushkaMenu
                 }
             }
 
-            Ui.Section(Row(c, 16), "Saved spots (" + spots.Count + ")  ·  F10 save · F11 last");
+            Ui.Section(Row(c, 16), "Saved spots (" + spots.Count + ")");
             var list = new Rect(c.x, y0, c.width, c.yMax - y0);
             Ui.Card(list);
             if (spots.Count == 0) { Ui.Text(list, "No spots yet. Stand somewhere and hit \"Save this spot\".", 12, Ui.C(1, 1, 1, 0.5f), TextAnchor.MiddleCenter); return; }
@@ -1088,7 +1133,7 @@ namespace BabushkaMenu
             else Ui.Text(new Rect(card.x + 16, card.y + 30, card.width - 32, 40), "Load into the world first", 13, Ui.C(1, 1, 1, 0.5f));
 
             var row = Row(c, 36); float bw = (row.width - 8) / 2f;
-            if (Ui.Button("cpos", new Rect(row.x, row.y, bw, row.height), "Copy position (Home)", true)) CopyPosition(p);
+            if (Ui.Button("cpos", new Rect(row.x, row.y, bw, row.height), "Copy position", true)) CopyPosition(p);
             if (Ui.Button("csave", new Rect(row.x + bw + 8, row.y, bw, row.height), "Save as spot")) SaveSpot(p);
 
             // look-at info
@@ -1187,17 +1232,6 @@ namespace BabushkaMenu
             if (Ui.SliderActive("clarity") || Ui.SliderActive("vol")) prefsDirty = true;
             else if (prefsDirty) { prefsDirty = false; Save(); Sfx.Play(Sfx.Kind.Tab); }
 
-            Ui.Section(Row(c, 16), "Hotkeys (menu closed)");
-            var keys = Row(c, 96);
-            Ui.Card(keys);
-            string[] k1 = { "F2  +10,000 ₽", "F3  Freeze needs", "F4  Infinite fuel", "F5  Engine boost", "F6  Repair car" };
-            string[] k2 = { "F7  Freeze time · F8 +1h", "F9  Villagers like you", "F10 Save spot · F11 go", "Ins Noclip · N Nitro", "Home copy pos · End TP look" };
-            k1[4] = "F6  Repair · PgUp Freecam";
-            for (int i = 0; i < 5; i++)
-            {
-                Ui.Text(new Rect(keys.x + 14, keys.y + 6 + i * 17, keys.width / 2, 17), k1[i], 12, Ui.C(1, 1, 1, 0.7f));
-                Ui.Text(new Rect(keys.x + keys.width / 2, keys.y + 6 + i * 17, keys.width / 2, 17), k2[i], 12, Ui.C(1, 1, 1, 0.7f));
-            }
             if (Ui.Button("alloff", Row(c, 36), "Turn everything off", false, true)) TurnEverythingOff("All cheats OFF");
         }
     }

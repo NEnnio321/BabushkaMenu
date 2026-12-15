@@ -23,14 +23,14 @@ Press **F1** in game for a clickable liquid-glass menu.
 | Money | Balance, quick add (+1K … +1M), custom amount, never run out |
 | Items | Spawn anything the village shop or factory sells (search, ×1/×5/×10) |
 | Vehicle | Infinite fuel, no wear, parts never break, auto repair, engine power, nitro, super grip, speedometer, flip, bring nearest car |
+| Tuning | Ignition timing, carb mixture screw, Weber carbs, turbo boost, live knock/ping/rough |
 | World | Set / freeze / speed up time, time presets, slow motion, weather, moon gravity |
 | Teleport | Saved spots (rename, copy, delete), fixed places, last car, teleport to where you look |
 | People | Everyone likes you, villager name tags (ESP) |
 | Police | Never pulled over, no new charges, nobody reports you, bribes always work |
 | Debug | Live coordinates, copy position, what you're looking at, go to coordinates |
 
-Hotkeys with the menu closed: F2 money, F3 needs, F4 fuel, F5 engine boost, F6 repair, F7 freeze time, F8 +1 hour,
-F9 villagers, F10 save spot, F11 last spot, Insert noclip, PgUp freecam, Home copy position, End teleport to look point, N nitro.
+The menu opens with F1 (Esc or F1 closes it). Everything else is done in the menu; hold N for nitro.
 
 ## Install
 
